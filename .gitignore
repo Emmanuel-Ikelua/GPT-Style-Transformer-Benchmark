@@ -1,2 +1,31 @@
-# Dataset (download separately)
+# Dataset (download separately, see README)
 tinyShakespeare.txt
+
+# Generated data and model artifacts (recreate with dataprepare.py / training)
+*.pt
+*.pth
+*.ckpt
+*.bin
+checkpoints/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Benchmark / profiling output
+*.prof
+*.log
+runs/
+wandb/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store

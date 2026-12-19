@@ -4,7 +4,7 @@ A GPT-style, decoder-only transformer built and trained from scratch in PyTorch,
 
 The model is a **character-level language model** trained on the Tiny Shakespeare dataset. Given all previous characters, it predicts the next one, and generates text autoregressively one character at a time.
 
-> **Status:** early development. Data preparation is in progress; the model, training loop and benchmarks are planned.
+> **Status:** early development. Data preparation (vocabulary, encoding and train/val split) is implemented in `dataprepare.py`; the model, training loop and benchmarks are planned.
 
 ## Goals
 
@@ -19,13 +19,37 @@ The model is a **character-level language model** trained on the Tiny Shakespear
 | Source | Tiny Shakespeare (`tinyShakespeare.txt`) |
 | Size | ~1.1M characters |
 | Tokenisation | Character-level (each unique character is one token) |
-| Split | 90% train / 10% validation (planned) |
+| Vocabulary size | 65 unique characters |
+| Split | 90% train / 10% validation |
 
 The dataset is not committed to the repo. Download it into the project root with:
 
 ```bash
 wget -O tinyShakespeare.txt https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
 ```
+
+## Data Preparation
+
+`dataprepare.py` turns the raw text into integer data the model can train on:
+
+1. **Read the corpus.** Loads `tinyShakespeare.txt` as one string. Case and whitespace are kept, because every character (including spaces and newlines) is a token.
+2. **Build the vocabulary.** Counts how often each character appears, then sorts the unique characters so the character-to-id assignment is the same on every run. Tiny Shakespeare has 65 unique characters.
+3. **Encode and decode.**
+   - `stoi(text)` maps a string to a list of integer ids, one per character.
+   - `itos(ids)` maps a list of ids back to a string.
+4. **Split the data.** The first 90% of the encoded sequence is the training set and the last 10% is the validation set.
+5. **Save to disk.** Writes `data.pt` with `torch.save`, containing:
+
+| Key | Contents |
+|---|---|
+| `train_data` | Encoded training ids (`torch.long` tensor) |
+| `val_data` | Encoded validation ids (`torch.long` tensor) |
+| `vocab` | Sorted list of unique characters (id → char) |
+| `char_to_index` | Dict mapping char → id |
+
+Only plain data is saved, so it loads with `torch.load('data.pt', weights_only=True)`. Rebuild `stoi`/`itos` from `vocab` and `char_to_index` after loading.
+
+`data.pt` is generated output and is gitignored; rerun `python dataprepare.py` to recreate it.
 
 ## Model Architecture
 
@@ -58,8 +82,8 @@ Results will be added here once the benchmarks are run.
 ```bash
 git clone <repo-url>
 cd GPT-Style-Transformer-Benchmark
-pip install torch triton
-python dataprepare.py
+pip install torch numpy triton
+python dataprepare.py   # writes data.pt
 ```
 
 Training and benchmark commands will be documented as those scripts are added.
@@ -69,7 +93,9 @@ Training and benchmark commands will be documented as those scripts are added.
 ```
 .
 ├── README.md             # Project overview (this file)
-├── dataprepare.py        # Loads and preprocesses the dataset (in progress)
+├── .gitignore            # Ignores the dataset, generated data, venv and caches
+├── dataprepare.py        # Builds the vocab, encodes the text, splits train/val, saves data.pt
+├── data.pt               # Prepared data (generated, gitignored)
 └── tinyShakespeare.txt   # Raw training text (gitignored, see Dataset)
 ```
 
